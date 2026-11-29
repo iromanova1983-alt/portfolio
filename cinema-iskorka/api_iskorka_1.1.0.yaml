@@ -1,0 +1,789 @@
+
+openapi: 3.0.1
+
+info:
+  title: API кинотеатра Искорка
+  description: API для просмотра расписания и бронирования билетов в кинотеатре и работы с бонусной программой в кинотеатре
+  version: 1.1.0
+
+servers: 
+  - url: https://iskorka-cinema.ru
+    description: Продакшн-сервер (рабочий)
+  - url: http://localhost:8080/v1
+    description: Локальный сервер для разработки
+
+tags:
+  - name: Сеансы
+    description: Просмотр и управление расписанием кинотеатра
+  - name: Бронирование
+    description: Создание, просмотр и отмена бронирований
+  - name: Бонусные карты
+    description: Оформление бонусных карт и проверка баланса баллов
+  - name: Отчёты
+    description: Аналитическая отчётность для руководства кинотеатра    
+
+paths:
+
+  /seances:
+    get:
+      summary: Список сеансов
+      tags:
+        - Сеансы
+      description: Получение списка сеансов на выбранную дату
+      parameters:
+        - name: date
+          in: query
+          required: true
+          description: Дата сеансов
+          schema:
+            $ref: '#/components/schemas/SeanceDate'
+        - name: limit
+          in: query
+          required: false
+          description: Количество записей на странице
+          schema:
+            $ref: '#/components/schemas/LimitParam'
+        - name: offset
+          in: query
+          required: false
+          description: Смещение от начала списка
+          schema:
+            $ref: '#/components/schemas/OffsetParam'
+      responses:
+        '200':
+          description: Ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeancesPaginatedResponse'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/SeancesPaginatedResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+
+    post:
+      summary: Создание нового сеанса
+      tags:
+        - Сеансы
+      description: Метод для создания сеанса администратором
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeanceForRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeanceCreated'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/SeanceCreated'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '409':
+          description: Conflict. Зал на указанное время уже занят
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+
+  /seances/{seanceId}:
+    patch:
+      summary: Изменение времени сеанса
+      tags:
+        - Сеансы
+      description: Метод для изменения времени сеанса администратором
+      parameters:
+        - name: seanceId
+          in: path
+          required: true
+          description: Идентификатор сеанса
+          schema:
+            $ref: '#/components/schemas/SeanceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - startTime
+              properties:
+                startTime:
+                  $ref: '#/components/schemas/StartTime'
+      responses:
+        '200':
+          description: Ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeanceUpdated'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/SeanceUpdated'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: Conflict. Новое время занято
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+
+  /seances/{seanceId}/seats:
+    get:
+      summary: Просмотр свободных мест
+      tags:
+        - Сеансы
+      description: Получение информации о занятых и свободных местах на сеансе
+      parameters:
+        - name: seanceId
+          in: path
+          required: true
+          description: Идентификатор сеанса
+          schema:
+            $ref: '#/components/schemas/SeanceId'
+      responses:
+        '200':
+          description: Ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeatsResponse'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/SeatsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+
+  /bookings:
+    get:
+      summary: Список бронирований покупателя
+      tags:
+        - Бронирование
+      description: Получение списка билетов покупателя по номеру телефона
+      parameters:
+        - name: customerPhone
+          in: query
+          required: true
+          description: Номер телефона покупателя
+          schema:
+            $ref: '#/components/schemas/Phone'
+        - name: limit
+          in: query
+          required: false
+          description: Количество записей на странице
+          schema:
+            $ref: '#/components/schemas/LimitParam'
+        - name: offset
+          in: query
+          required: false
+          description: Смещение от начала списка
+          schema:
+            $ref: '#/components/schemas/OffsetParam'
+      responses:
+        '200':
+          description: Ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingsPaginatedResponse'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/BookingsPaginatedResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+
+    post:
+      summary: Создание бронирования
+      tags:
+        - Бронирование
+      description: Метод для бронирования места покупателем
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingForRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingCreated'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/BookingCreated'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '409':
+          description: Conflict. Место уже занято
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+
+  /bookings/{bookingId}:
+    delete:
+      summary: Отмена бронирования
+      tags:
+        - Бронирование
+      description: Метод для отмены бронирования покупателем
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          description: Идентификатор бронирования
+          schema:
+            $ref: '#/components/schemas/BookingId'
+      responses:
+        '204':
+          description: No Content. Бронирование успешно отменено
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+          
+  /bonus-cards:
+    post:
+      summary: Оформление бонусной карты
+      tags: [ Бонусные карты ]
+      description: Регистрация новой бонусной карты в системе
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BonusCardForRequest'
+      responses:
+        '201':
+          description: Created. Бонусная карта успешно оформлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BonusCardResponse'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/BonusCardResponse'
+
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '409':
+          description: Conflict. Карта на этот номер уже оформлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+              example:
+                code: 40902
+                message: Бонусная карта на указанный номер телефона уже оформлена
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+              example: '<?xml version="1.0" encoding="UTF-8"?><ErrorMessage><code>40902</code><message>Бонусная карта на указанный номер телефона уже оформлена</message></ErrorMessage>'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /bonus-cards/{cardNumber}:
+    get:
+      summary: Информация о бонусной карте
+      tags: [ Бонусные карты ]
+      description: Получение баланса и данных по номеру карты
+      parameters:
+        - name: cardNumber
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CardNumber'
+      responses:
+        '200':
+          description: Ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BonusCardResponse'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/BonusCardResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /reports/bonus-program:
+    get:
+      summary: Ежемесячный отчёт по бонусной программе
+      tags: [ Отчёты ]
+      description: Аналитический отчёт за указанный месяц
+      parameters:
+        - name: month
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ReportMonth'
+      responses:
+        '200':
+          description: Ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BonusReportResponse'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/BonusReportResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+
+components:
+  responses:
+    BadRequestError:
+      description: Некорректные параметры запроса или ошибка валидации данных
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example:
+            code: 40001
+            message: Переданы некорректные данные в запросе
+        application/xml:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example: '<?xml version="1.0" encoding="UTF-8"?><ErrorMessage><code>40001</code><message>Переданы некорректные данные в запросе</message></ErrorMessage>'
+
+    NotFoundError:
+      description: Запрашиваемый ресурс не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example:
+            code: 40401
+            message: Запрашиваемый объект не найден в системе
+        application/xml:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example: '<?xml version="1.0" encoding="UTF-8"?><ErrorMessage><code>40401</code><message>Запрашиваемый объект не найден в системе</message></ErrorMessage>'
+
+    InternalServerError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example:
+            code: 50001
+            message: Произошла непредвиденная ошибка на сервере. Попробуйте позже
+        application/xml:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example: '<?xml version="1.0" encoding="UTF-8"?><ErrorMessage><code>50001</code><message>Произошла непредвиденная ошибка на сервере. Попробуйте позже</message></ErrorMessage>'
+
+
+  schemas:
+
+    SeanceId:
+      description: Идентификатор сеанса
+      type: integer
+      example: 5001
+
+    MovieId:
+      description: Идентификатор фильма
+      type: integer
+      example: 101
+
+    BookingId:
+      description: Идентификатор бронирования
+      type: integer
+      example: 90001
+
+    SeanceDate:
+      description: Дата сеанса
+      type: string
+      format: date
+      example: '2026-11-05'
+
+    StartTime:
+      description: Дата и время начала сеанса
+      type: string
+      format: date-time
+      example: '2026-11-05T14:30:00Z'
+
+    HallNumber:
+      description: Номер зрительного зала
+      type: integer
+      example: 2
+
+    TotalSeats:
+      description: Общее количество мест в зале
+      type: integer
+      example: 50
+
+    TicketPrice:
+      description: Стоимость одного билета в рублях
+      type: number
+      format: double
+      example: 350.00
+
+    Phone:
+      description: Контактный телефон покупателя
+      type: string
+      example: '+79991112233'
+
+    CustomerName:
+      description: Имя покупателя
+      type: string
+      example: Иван Иванов
+
+    CustomerEmail:
+      description: Электронная почта покупателя
+      type: string
+      format: email
+      example: '1234@mail.ru'
+
+    RowNumber:
+      description: Номер ряда
+      type: integer
+      example: 5
+
+    SeatNumber:
+      description: Номер места в ряду
+      type: integer
+      example: 12
+
+    BookingStatus:
+      description: Статус бронирования
+      type: string
+      enum:
+        - active
+        - cancelled
+      example: active
+
+    SeatStatus:
+      description: Статус места
+      type: string
+      enum:
+        - free
+        - occupied
+      example: free
+
+    SeanceForRequest:
+      type: object
+      required:
+        - movieId
+        - startTime
+        - hallNumber
+        - totalSeats
+        - ticketPrice
+      properties:
+        movieId:
+          $ref: '#/components/schemas/MovieId'
+        startTime:
+          $ref: '#/components/schemas/StartTime'
+        hallNumber:
+          $ref: '#/components/schemas/HallNumber'
+        totalSeats:
+          $ref: '#/components/schemas/TotalSeats'
+        ticketPrice:
+          $ref: '#/components/schemas/TicketPrice'
+
+    SeanceForList:
+      type: object
+      properties:
+        seanceId:
+          $ref: '#/components/schemas/SeanceId'
+        movieId:
+          $ref: '#/components/schemas/MovieId'
+        title:
+          description: Название фильма
+          type: string
+          example: Тайна третьей планеты
+        startTime:
+          $ref: '#/components/schemas/StartTime'
+        hallNumber:
+          $ref: '#/components/schemas/HallNumber'
+        ticketPrice:
+          $ref: '#/components/schemas/TicketPrice'
+
+    SeanceCreated:
+      type: object
+      properties:
+        seanceId:
+          $ref: '#/components/schemas/SeanceId'
+        startTime:
+          $ref: '#/components/schemas/StartTime'
+
+    SeanceUpdated:
+      type: object
+      properties:
+        seanceId:
+          $ref: '#/components/schemas/SeanceId'
+        updatedStartTime:
+          $ref: '#/components/schemas/StartTime'
+
+    SeatsResponse:
+      type: object
+      properties:
+        totalSeats:
+          $ref: '#/components/schemas/TotalSeats'
+        freeSeatsCount:
+          description: Количество свободных мест
+          type: integer
+          example: 35
+        seatsMatrix:
+          description: Список мест и их статусы
+          type: array
+          items:
+            type: object
+            properties:
+              row:
+                $ref: '#/components/schemas/RowNumber'
+              seat:
+                $ref: '#/components/schemas/SeatNumber'
+              status:
+                $ref: '#/components/schemas/SeatStatus'
+
+    BookingForRequest:
+      type: object
+      required:
+        - seanceId
+        - rowNumber
+        - seatNumber
+        - customerName
+        - customerPhone
+        - customerEmail
+      properties:
+        seanceId:
+          $ref: '#/components/schemas/SeanceId'
+        rowNumber:
+          $ref: '#/components/schemas/RowNumber'
+        seatNumber:
+          $ref: '#/components/schemas/SeatNumber'
+        customerName:
+          $ref: '#/components/schemas/CustomerName'
+        customerPhone:
+          $ref: '#/components/schemas/Phone'
+        customerEmail:
+          $ref: '#/components/schemas/CustomerEmail'
+        cardNumber:
+          $ref: '#/components/schemas/CardNumber'
+        bonusSpent:
+          $ref: '#/components/schemas/BonusSpent'
+
+    BookingCreated:
+      type: object
+      properties:
+        bookingId:
+          $ref: '#/components/schemas/BookingId'
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        finalPrice:
+          $ref: '#/components/schemas/FinalPrice'
+        bonusEarned:
+          $ref: '#/components/schemas/BonusEarned'
+
+    BookingForList:
+      type: object
+      properties:
+        bookingId:
+          $ref: '#/components/schemas/BookingId'
+        seanceId:
+          $ref: '#/components/schemas/SeanceId'
+        rowNumber:
+          $ref: '#/components/schemas/RowNumber'
+        seatNumber:
+          $ref: '#/components/schemas/SeatNumber'
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+
+    ErrorMessage:
+      type: object
+      properties:
+        code:
+          description: Код ошибки для фронтенда
+          type: integer
+          example: 40901
+        message:
+          description: Описание ошибки
+          type: string
+          example: Выбранное место уже занято
+
+    LimitParam:
+      description: Количество элементов на одной странице
+      type: integer
+      minimum: 1
+      maximum: 100
+      default: 20
+      example: 20
+
+    OffsetParam:
+      description: Смещение (сколько элементов пропустить)
+      type: integer
+      minimum: 0
+      default: 0
+      example: 0
+
+    SeancesPaginatedResponse:
+      type: object
+      properties:
+        total:
+          description: Общее количество найденных сеансов
+          type: integer
+          example: 45
+        limit:
+          $ref: '#/components/schemas/LimitParam'
+        offset:
+          $ref: '#/components/schemas/OffsetParam'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeanceForList'
+
+    BookingsPaginatedResponse:
+      type: object
+      properties:
+        total:
+          description: Общее количество броней покупателя
+          type: integer
+          example: 12
+        limit:
+          $ref: '#/components/schemas/LimitParam'
+        offset:
+          $ref: '#/components/schemas/OffsetParam'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookingForList'
+            
+    CardNumber:
+      description: Уникальный номер бонусной карты
+      type: string
+      example: '123456789'
+
+    BonusSpent:
+      description: Количество списанных бонусных баллов (до 50% стоимости билета)
+      type: integer
+      minimum: 0
+      default: 0
+      example: 100
+
+    BonusEarned:
+      description: Количество начисленных бонусных баллов (10% от суммы оплаты)
+      type: integer
+      minimum: 0
+      example: 25
+
+    FinalPrice:
+      description: Итоговая сумма к оплате в рублях с учётом списанных баллов
+      type: number
+      format: double
+      example: 250.00
+
+    BonusBalance:
+      description: Текущий баланс бонусных баллов на карте
+      type: integer
+      minimum: 0
+      example: 150
+
+    CreatedAt:
+      description: Дата и время оформления бонусной карты
+      type: string
+      format: date-time
+      example: '2026-11-01T12:00:00Z'
+
+    ReportMonth:
+      description: Отчётный месяц в формате YYYY-MM
+      type: string
+      pattern: '^\d{4}-\d{2}$'
+      example: '2026-11'
+
+    BonusCardForRequest:
+      type: object
+      required:
+        - customerName
+        - customerPhone
+      properties:
+        customerName:
+          $ref: '#/components/schemas/CustomerName'
+        customerPhone:
+          $ref: '#/components/schemas/Phone'
+
+    BonusCardResponse:
+      type: object
+      properties:
+        cardNumber:
+          $ref: '#/components/schemas/CardNumber'
+        customerName:
+          $ref: '#/components/schemas/CustomerName'
+        balance:
+          $ref: '#/components/schemas/BonusBalance'
+        createdAt:
+          $ref: '#/components/schemas/CreatedAt'
+
+    BonusReportResponse:
+      type: object
+      properties:
+        month:
+          $ref: '#/components/schemas/ReportMonth'
+        totalBookingsCount:
+          description: Общее количество бронирований за месяц
+          type: integer
+          example: 1200
+        bookingsWithCardCount:
+          description: Количество бронирований с использованием бонусной карты
+          type: integer
+          example: 480
+        cardUsageRatePercent:
+          description: Частота использования бонусной карты при бронировании (%)
+          type: number
+          format: double
+          example: 40.0
+        bonusPaymentSharePercent:
+          description: Доля стоимости билетов (%), оплаченная бонусными баллами
+          type: number
+          format: double
+          example: 18.5
+
